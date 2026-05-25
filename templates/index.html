@@ -1,0 +1,404 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HaWkEye - Drone Recognition Dashboard</title>
+    <meta name="description"
+        content="HaWkEye — AI-powered real-time face and object recognition dashboard with drone mode, RTSP streaming, DeepSORT tracking and multi-model detection.">
+    <link rel="stylesheet" href="/static/style.css?v=8.0">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+
+<body class="dark-theme">
+    <div class="background-orbs">
+        <div class="orb orb-1"></div>
+        <div class="orb orb-2"></div>
+        <div class="orb orb-3"></div>
+    </div>
+
+    <!-- Navigation -->
+    <nav class="glass-nav">
+        <div class="logo">
+            <i class="fa-solid fa-crosshairs text-cyan"></i>
+            <span>HaWkEye</span>
+            <span class="version-tag">Drone Edition</span>
+        </div>
+        <div class="nav-links">
+            <button class="nav-btn active" id="nav-dashboard" data-tab="dashboard"><i
+                    class="fa-solid fa-border-all"></i> Dashboard</button>
+            <button class="nav-btn" id="nav-faces" data-tab="faces"><i class="fa-solid fa-users"></i> Faces</button>
+            <button class="nav-btn" id="nav-objects" data-tab="objects"><i class="fa-solid fa-cubes"></i>
+                Objects</button>
+            <button class="nav-btn" id="nav-profiles" data-tab="profiles"><i class="fa-solid fa-id-card"></i>
+                Profiles</button>
+        </div>
+        <!-- Drone mode quick toggle in nav -->
+        <div class="nav-drone-badge" id="nav-drone-badge">
+            <i class="fa-solid fa-helicopter"></i>
+            <span id="nav-drone-label">Normal Mode</span>
+        </div>
+    </nav>
+
+    <main class="content">
+
+        <!-- DASHBOARD TAB -->
+        <section id="dashboard" class="tab-content active">
+
+            <!-- Stats Row -->
+            <div class="stats-grid">
+                <div class="stat-card glass-panel">
+                    <div class="stat-icon cyan"><i class="fa-solid fa-users"></i></div>
+                    <div class="stat-info">
+                        <h3>Saved Faces</h3>
+                        <h2 id="total-faces">0</h2>
+                    </div>
+                </div>
+                <div class="stat-card glass-panel">
+                    <div class="stat-icon purple"><i class="fa-solid fa-cubes"></i></div>
+                    <div class="stat-info">
+                        <h3>Saved Objects</h3>
+                        <h2 id="total-objects">0</h2>
+                    </div>
+                </div>
+                <div class="stat-card glass-panel">
+                    <div class="stat-icon indicator off" id="camera-status-indicator"><i class="fa-solid fa-video"></i>
+                    </div>
+                    <div class="stat-info">
+                        <h3>Camera Status</h3>
+                        <h2 id="camera-status-text" class="text-danger">Offline</h2>
+                    </div>
+                </div>
+                <div class="stat-card glass-panel" id="motion-card">
+                    <div class="stat-icon orange" id="motion-icon"><i class="fa-solid fa-wind"></i></div>
+                    <div class="stat-info">
+                        <h3>Motion Level</h3>
+                        <h2 id="motion-level-val">—</h2>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Models Status Bar -->
+            <div class="models-status-bar glass-panel mt-3" id="models-bar">
+                <span class="model-chip" id="chip-insightface"><i class="fa-solid fa-circle-check"></i>
+                    InsightFace</span>
+                <span class="model-chip" id="chip-yolo"><i class="fa-solid fa-circle-check"></i> YOLOv8n</span>
+                <span class="model-chip loading" id="chip-opencv"><i class="fa-solid fa-circle-notch fa-spin"></i>
+                    OpenCV DNN</span>
+                <span class="model-chip loading" id="chip-deepsort"><i class="fa-solid fa-circle-notch fa-spin"></i>
+                    DeepSORT</span>
+                <span class="model-chip loading" id="chip-deepface"><i class="fa-solid fa-circle-notch fa-spin"></i>
+                    DeepFace</span>
+                <span class="model-chip loading" id="chip-osnet"><i class="fa-solid fa-circle-notch fa-spin"></i>
+                    OSNet</span>
+                <span class="model-chip loading" id="chip-gait"><i class="fa-solid fa-circle-notch fa-spin"></i>
+                    DeepGaitV2</span>
+                <span class="model-chip loading" id="chip-biomech"><i class="fa-solid fa-circle-notch fa-spin"></i>
+                    Biomech</span>
+                <span class="model-chip loading" id="chip-faiss"><i class="fa-solid fa-circle-notch fa-spin"></i>
+                    FAISS</span>
+            </div>
+
+            <!-- Camera Panel -->
+            <div class="camera-container glass-panel mt-4">
+                <div class="camera-header">
+                    <h2><i class="fa-solid fa-satellite-dish"></i> Live Recognition</h2>
+                    <div class="camera-controls" id="camera-controls">
+
+                        <!-- Drone Mode Toggle -->
+                        <div class="drone-toggle-wrap"
+                            title="Enable Drone Mode for RTSP, motion-robust detection, DeepSORT tracking">
+                            <span class="drone-label"><i class="fa-solid fa-helicopter"></i> Drone Mode</span>
+                            <label class="toggle-switch" for="drone-mode-switch">
+                                <input type="checkbox" id="drone-mode-switch">
+                                <span class="toggle-slider"></span>
+                            </label>
+                        </div>
+
+                        <!-- RTSP URL (hidden until drone mode) -->
+                        <div id="rtsp-wrap" class="rtsp-wrap hidden">
+                            <input type="text" id="rtsp-url" class="glass-input rtsp-input"
+                                placeholder="e.g., http://192.168.1.100/stream or rtsp://...">
+                        </div>
+
+                        <!-- Camera source (shown when NOT drone mode) -->
+                        <select id="camera-source" class="glass-input" style="max-width:155px;">
+                            <option value="0">Camera 0 (Default)</option>
+                            <option value="1">Camera 1 (External)</option>
+                            <option value="2">Camera 2</option>
+                            <option value="3">Camera 3</option>
+                        </select>
+
+                        <select id="camera-mode" class="glass-input">
+                            <option value="both">Faces &amp; Objects</option>
+                            <option value="faces">Faces Only</option>
+                            <option value="objects">Objects Only</option>
+                        </select>
+
+                        <button class="btn btn-primary" id="btn-toggle-camera">
+                            <i class="fa-solid fa-play"></i> Start Recognition
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Video -->
+                <div class="video-feed-wrapper" id="video-wrapper">
+                    <div class="no-signal">
+                        <i class="fa-solid fa-video-slash"></i>
+                        <p class="mt-2">Camera is Offline</p>
+                    </div>
+                    <img id="video-feed" src="" alt="Live Camera Feed" class="hidden">
+                    <div class="scanline"></div>
+                    <!-- Drone mode overlay badge -->
+                    <div class="drone-badge-overlay hidden" id="drone-overlay-badge">
+                        <i class="fa-solid fa-helicopter"></i> DRONE MODE
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- FACES TAB -->
+        <section id="faces" class="tab-content">
+            <div class="grid-2col">
+                <div class="glass-panel">
+                    <h2><i class="fa-solid fa-user-plus"></i> Add New Face</h2>
+                    <div class="tabs-sub">
+                        <button class="sub-btn active" data-target="face-upload">Upload Photos</button>
+                        <button class="sub-btn" data-target="face-live">Live Camera Training</button>
+                    </div>
+
+                    <div id="face-upload" class="sub-content active">
+                        <form id="form-add-face" class="upload-form">
+                            <div class="input-group">
+                                <label>Person Name</label>
+                                <input type="text" id="face-name" class="glass-input" placeholder="Enter name" required>
+                            </div>
+                            <div class="upload-area" id="face-drop-area">
+                                <i class="fa-solid fa-cloud-arrow-up"></i>
+                                <p>Click to select a folder, or drag images here</p>
+                                <input type="file" id="face-files" class="hidden-input" multiple webkitdirectory
+                                    directory accept="image/*">
+                            </div>
+                            <div id="face-file-count" class="file-count">No files selected</div>
+                            <button type="submit" class="btn btn-submit"><i class="fa-solid fa-save"></i> Save
+                                Face</button>
+                        </form>
+                    </div>
+
+                    <div id="face-live" class="sub-content">
+                        <p class="text-gray">Show your face to the camera — it will automatically detect and capture 6
+                            photos with countdown animations. No clicks needed!</p>
+                        <div class="input-group mt-3">
+                            <label>Person Name</label>
+                            <input type="text" id="face-live-name" class="glass-input" placeholder="Enter name">
+                        </div>
+                        <button id="btn-face-live" class="btn btn-live mt-3"><i class="fa-solid fa-camera"></i> Start
+                            Live Training</button>
+                    </div>
+                </div>
+
+                <div class="glass-panel d-flex flex-col">
+                    <div class="panel-header">
+                        <h2><i class="fa-solid fa-users"></i> Saved Database</h2>
+                        <div class="delete-controls">
+                            <input type="text" id="del-face-name" class="glass-input-small"
+                                placeholder="Name to delete">
+                            <button id="btn-del-face" class="btn btn-danger-small"><i
+                                    class="fa-solid fa-trash"></i></button>
+                        </div>
+                    </div>
+                    <div class="list-container custom-scroll" id="face-list"></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- OBJECTS TAB -->
+        <section id="objects" class="tab-content">
+            <div class="grid-2col">
+                <div class="glass-panel">
+                    <h2><i class="fa-solid fa-cube"></i> Add Custom Object</h2>
+                    <div class="tabs-sub">
+                        <button class="sub-btn active" data-target="obj-upload">Upload Photos</button>
+                        <button class="sub-btn" data-target="obj-live">Live Camera Training</button>
+                    </div>
+
+                    <div id="obj-upload" class="sub-content active">
+                        <form id="form-add-obj" class="upload-form">
+                            <div class="input-group">
+                                <label>Object Name</label>
+                                <input type="text" id="obj-name" class="glass-input" placeholder="e.g., My Airpods"
+                                    required>
+                            </div>
+                            <div class="upload-area" id="obj-drop-area">
+                                <i class="fa-solid fa-cloud-arrow-up"></i>
+                                <p>Click to select a folder, or drag images here</p>
+                                <input type="file" id="obj-files" class="hidden-input" multiple webkitdirectory
+                                    directory accept="image/*">
+                            </div>
+                            <div id="obj-file-count" class="file-count">No files selected</div>
+                            <button type="submit" class="btn btn-submit purple-btn"><i class="fa-solid fa-save"></i>
+                                Save Object</button>
+                        </form>
+                    </div>
+
+                    <div id="obj-live" class="sub-content">
+                        <p class="text-gray">Place your object in front of the camera — it will automatically detect and
+                            capture 6 photos. Just adjust the angle between shots!</p>
+                        <div class="input-group mt-3">
+                            <label>Object Name</label>
+                            <input type="text" id="obj-live-name" class="glass-input" placeholder="e.g., My Airpods">
+                        </div>
+                        <button id="btn-obj-live" class="btn btn-live mt-3"><i class="fa-solid fa-camera"></i> Start
+                            Live Training</button>
+                    </div>
+                </div>
+
+                <div class="glass-panel d-flex flex-col">
+                    <div class="panel-header">
+                        <h2><i class="fa-solid fa-cubes"></i> Object Database</h2>
+                        <div class="delete-controls">
+                            <input type="text" id="del-obj-name" class="glass-input-small"
+                                placeholder="Object to delete">
+                            <button id="btn-del-obj" class="btn btn-danger-small"><i
+                                    class="fa-solid fa-trash"></i></button>
+                        </div>
+                    </div>
+                    <div class="list-container custom-scroll" id="obj-list"></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- PROFILES TAB -->
+        <section id="profiles" class="tab-content">
+            <div class="grid-2col">
+                <div>
+                    <div class="glass-panel">
+                        <h2><i class="fa-solid fa-file-video"></i> Build Profile via Video</h2>
+                        <p class="text-gray mt-2">Upload a walking video of the target. We extract <strong>6 biometric signals</strong>:
+                            gait, body mechanics, appearance, height, face, and clothing.</p>
+
+                        <form id="form-add-profile" class="upload-form mt-3">
+                            <div class="input-group">
+                                <label>Target Name</label>
+                                <input type="text" id="profile-name" class="glass-input" placeholder="e.g., Suspect A"
+                                    required>
+                            </div>
+                            <div class="upload-area" id="profile-drop-area">
+                                <i class="fa-solid fa-file-video"></i>
+                                <p>Click or drag a video here (.mp4, .mov, etc)</p>
+                                <input type="file" id="profile-video" class="hidden-input" accept="video/*" required>
+                            </div>
+                            <div id="profile-file-name" class="file-count">No video selected</div>
+                            <button type="submit" id="btn-submit-profile" class="btn btn-submit"><i
+                                    class="fa-solid fa-robot"></i> Analyze Video</button>
+                        </form>
+
+                        <!-- Progress Bar for Upload -->
+                        <div id="profile-progress-container" class="mt-4 hidden">
+                            <div class="d-flex" style="justify-content: space-between; margin-bottom: 5px;">
+                                <span id="profile-status-msg" class="text-gray text-small">Processing...</span>
+                                <span id="profile-status-pct" class="text-gray text-small">0%</span>
+                            </div>
+                            <div class="progress-bar-bg">
+                                <div class="progress-bar-fill" id="profile-progress-fill"></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Camera Calibration Panel -->
+                    <div class="glass-panel mt-3" id="calibration-panel">
+                        <h3><i class="fa-solid fa-sliders"></i> Camera Calibration
+                            <span class="calibration-badge" id="calibration-badge">NOT SET</span>
+                        </h3>
+                        <p class="text-gray mt-2 text-small">Required for accurate height estimation via pinhole model.
+                            Without calibration, height uses relative ratios.</p>
+                        <div class="calib-grid mt-3">
+                            <div class="input-group">
+                                <label>Focal Length (px)</label>
+                                <input type="number" id="calib-focal" class="glass-input" placeholder="e.g., 1200" step="1">
+                            </div>
+                            <div class="input-group">
+                                <label>Camera Height (m)</label>
+                                <input type="number" id="calib-height" class="glass-input" placeholder="e.g., 30.0" step="0.1">
+                            </div>
+                            <div class="input-group">
+                                <label>Tilt Angle (°)</label>
+                                <input type="number" id="calib-tilt" class="glass-input" placeholder="e.g., 45" step="1">
+                            </div>
+                        </div>
+                        <button class="btn btn-submit mt-3" id="btn-save-calibration" style="width:100%">
+                            <i class="fa-solid fa-floppy-disk"></i> Save Calibration
+                        </button>
+                    </div>
+
+                    <!-- Match Event Log -->
+                    <div class="glass-panel mt-3">
+                        <h3><i class="fa-solid fa-timeline"></i> Match Event Log</h3>
+                        <div class="list-container custom-scroll" id="match-log-list" style="max-height:200px">
+                            <p class="text-gray text-center mt-2">No match events yet.</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="glass-panel d-flex flex-col">
+                    <div class="panel-header">
+                        <h2><i class="fa-solid fa-address-book"></i> Target Database</h2>
+                    </div>
+                    <div class="list-container custom-scroll" id="profiles-list">
+                        <!-- Profiles will be populated here -->
+                    </div>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Toast -->
+    <div id="toast-container"></div>
+
+    <!-- Live Training Overlay (Camera Preview + Capture UI) -->
+    <div id="training-overlay" class="fullscreen-overlay hidden">
+        <div class="training-modal glass-panel">
+            <!-- Header -->
+            <div class="train-modal-header">
+                <h2><i class="fa-solid fa-camera-retro"></i> Live Training</h2>
+                <span id="train-subject-name" class="train-subject-badge"></span>
+            </div>
+
+            <!-- Camera Preview -->
+            <div class="train-video-container">
+                <img id="train-video-feed" src="" alt="Training Camera Feed">
+                <div class="train-no-signal" id="train-no-signal">
+                    <i class="fa-solid fa-spinner fa-spin"></i>
+                    <p>Opening camera...</p>
+                </div>
+            </div>
+
+            <!-- Progress Dots -->
+            <div class="train-progress-dots" id="train-progress-dots">
+                <div class="dot" data-idx="1"></div>
+                <div class="dot" data-idx="2"></div>
+                <div class="dot" data-idx="3"></div>
+                <div class="dot" data-idx="4"></div>
+                <div class="dot" data-idx="5"></div>
+                <div class="dot" data-idx="6"></div>
+            </div>
+
+            <!-- Status -->
+            <p id="training-status" class="train-status-text">Preparing camera...</p>
+
+            <!-- Buttons -->
+            <div class="train-btn-row">
+                <button id="btn-train-cancel" class="btn train-cancel-btn">
+                    <i class="fa-solid fa-xmark"></i> Cancel Training
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script src="/static/script.js?v=8.0"></script>
+</body>
+
+</html>

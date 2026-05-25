@@ -1,0 +1,81 @@
+# ============================================
+#   HaWkEye - .gitignore
+# ============================================
+
+# --- Python ---
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+*.egg-info/
+dist/
+build/
+*.egg
+
+# --- Virtual Environments ---
+.venv/
+venv/
+env/
+ENV/
+
+# --- IDE ---
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.agents/
+
+# --- Third-Party Repos (clone separately) ---
+AdaFace/
+
+# --- Temporary / Utility Scripts ---
+_fix_yield.py
+
+# --- Model Weights (large binary files) ---
+*.pt
+*.pth
+*.ckpt
+*.onnx
+*.caffemodel
+*.prototxt
+
+# --- Personal / Private Data ---
+saved_people/
+saved_faces/
+saved_objects/
+saved_profiles/
+learned_objects/
+people.json
+profiles.json
+objects_db.json
+
+# --- Personal Images ---
+*.jpg
+*.jpeg
+*.png
+*.bmp
+*.webp
+
+# --- Uploaded / Generated Data ---
+hawkeye_benchmark/uploads/
+hawkeye_benchmark/results/
+graphify-out/
+
+# --- Numpy / Index Files ---
+*.npy
+*.index
+
+# --- Temporary Files ---
+._tmp_*
+*.tmp
+*.log
+
+# --- OS Files ---
+Thumbs.db
+.DS_Store
+desktop.ini
+
+# --- Misc ---
+*.bak
+*.orig

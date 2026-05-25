@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HaWkEye — Accuracy & Precision Benchmark</title>
+    <meta name="description" content="Test HaWkEye's accuracy and precision for person identification in crowded, blurry, and degraded images.">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/static/benchmark.css">
+</head>
+<body>
+    <!-- Animated BG -->
+    <div class="bg-grid"></div>
+    <div class="scanline"></div>
+
+    <!-- Header -->
+    <header class="header">
+        <div class="header-left">
+            <div class="logo-icon">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/></svg>
+            </div>
+            <div>
+                <h1 class="logo-text">HaWkEye <span class="accent">Benchmark</span></h1>
+                <p class="logo-sub">Accuracy & Precision Testing Suite</p>
+            </div>
+        </div>
+        <div class="header-right">
+            <div class="pipeline-chips" id="pipeline-chips"></div>
+            <div class="device-badge" id="device-badge">GPU</div>
+        </div>
+    </header>
+
+    <main class="main">
+        <!-- Tab Navigation -->
+        <nav class="tab-nav">
+            <button class="tab-btn active" data-tab="crowd" id="tab-crowd">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 00-3-3.87M16 3.13a4 4 0 010 7.75"/></svg>
+                Crowd Search
+            </button>
+            <button class="tab-btn" data-tab="stress" id="tab-stress">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>
+                Stress Test
+            </button>
+        </nav>
+
+        <!-- STEP 1: TARGET ENROLLMENT (shared) -->
+        <section class="card" id="enroll-section">
+            <div class="card-header">
+                <span class="step-badge">1</span>
+                <div>
+                    <h2>Enroll Target Person</h2>
+                    <p class="card-sub">Upload a clear face photo of the person to identify</p>
+                </div>
+            </div>
+            <div class="enroll-body">
+                <div class="upload-zone" id="target-drop">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4M17 8l-5-5-5 5M12 3v12"/></svg>
+                    <p>Drag & drop target photo or <span class="link">browse</span></p>
+                    <input type="file" id="target-file" accept="image/*" hidden>
+                </div>
+                <div class="enroll-info hidden" id="enroll-info">
+                    <img id="target-preview" class="target-preview" alt="Target">
+                    <div class="enroll-meta">
+                        <div class="meta-row"><span class="meta-label">Name</span><span id="t-name" class="meta-val">—</span></div>
+                        <div class="meta-row"><span class="meta-label">Faces</span><span id="t-faces" class="meta-val">—</span></div>
+                        <div class="meta-row"><span class="meta-label">Embeddings</span><span id="t-embs" class="meta-val">—</span></div>
+                        <div class="meta-row"><span class="meta-label">Appearance</span><span id="t-appear" class="meta-val">—</span></div>
+                        <div class="status-chip ok" id="t-status">Ready</div>
+                    </div>
+                </div>
+                <div class="enroll-form" id="enroll-form">
+                    <input type="text" id="target-name" placeholder="Person's name" class="input">
+                    <button class="btn btn-primary" id="btn-enroll" disabled>
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 11-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+                        Enroll Target
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- TAB: CROWD SEARCH -->
+        <div class="tab-content active" id="panel-crowd">
+            <section class="card" id="crowd-section">
+                <div class="card-header">
+                    <span class="step-badge">2</span>
+                    <div>
+                        <h2>Search in Crowd</h2>
+                        <p class="card-sub">Upload a crowd image with multiple people</p>
+                    </div>
+                </div>
+                <div class="crowd-controls">
+                    <div class="upload-zone" id="crowd-drop">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4M17 8l-5-5-5 5M12 3v12"/></svg>
+                        <p>Drag & drop crowd photo or <span class="link">browse</span></p>
+                        <input type="file" id="crowd-file" accept="image/*" hidden>
+                    </div>
+                    <div class="sliders-row">
+                        <div class="slider-group">
+                            <label>Threshold <span id="thresh-val">32%</span></label>
+                            <input type="range" id="threshold" min="10" max="70" value="32">
+                        </div>
+                        <div class="slider-group">
+                            <label>Blur <span id="blur-val">0</span></label>
+                            <input type="range" id="blur" min="0" max="30" value="0">
+                        </div>
+                        <div class="slider-group">
+                            <label>Noise <span id="noise-val">0</span></label>
+                            <input type="range" id="noise" min="0" max="100" value="0">
+                        </div>
+                        <div class="slider-group">
+                            <label>Resolution <span id="scale-val">100%</span></label>
+                            <input type="range" id="scale" min="10" max="100" value="100">
+                        </div>
+                    </div>
+                    <button class="btn btn-primary btn-wide" id="btn-search" disabled>
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                        Search Crowd
+                    </button>
+                </div>
+            </section>
+
+            <!-- Processing -->
+            <div class="processing hidden" id="processing">
+                <div class="spinner"></div>
+                <p>Running full HaWkEye pipeline...</p>
+            </div>
+
+            <!-- Results -->
+            <section class="card hidden" id="results-section">
+                <div class="card-header">
+                    <span class="step-badge">3</span>
+                    <div>
+                        <h2>Detection Results</h2>
+                        <p class="card-sub">Full pipeline analysis</p>
+                    </div>
+                    <button class="btn btn-ghost" id="btn-show-all">Show All</button>
+                </div>
+
+                <div class="metrics-grid">
+                    <div class="metric-card">
+                        <div class="metric-icon green"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/></svg></div>
+                        <div><div class="metric-val" id="m-persons">0</div><div class="metric-label">Persons</div></div>
+                    </div>
+                    <div class="metric-card">
+                        <div class="metric-icon cyan"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 4 12 14.01 9 11.01"/></svg></div>
+                        <div><div class="metric-val" id="m-matched">0</div><div class="metric-label">Matched</div></div>
+                    </div>
+                    <div class="metric-card">
+                        <div class="metric-icon purple"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg></div>
+                        <div><div class="metric-val" id="m-fused">0%</div><div class="metric-label">Best Fused</div></div>
+                    </div>
+                    <div class="metric-card">
+                        <div class="metric-icon orange"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg></div>
+                        <div><div class="metric-val" id="m-time">0ms</div><div class="metric-label">Elapsed</div></div>
+                    </div>
+                </div>
+
+                <div class="result-layout">
+                    <div class="result-image-wrap">
+                        <img id="result-img" class="result-image" alt="Result">
+                    </div>
+                    <div class="detections-list" id="detections-list"></div>
+                </div>
+            </section>
+        </div>
+
+        <!-- TAB: STRESS TEST -->
+        <div class="tab-content" id="panel-stress">
+            <section class="card">
+                <div class="card-header">
+                    <span class="step-badge">2</span>
+                    <div>
+                        <h2>Stress Test</h2>
+                        <p class="card-sub">Progressive degradation to find HaWkEye's breaking point</p>
+                    </div>
+                </div>
+                <div class="stress-controls">
+                    <div class="upload-zone" id="stress-drop">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4M17 8l-5-5-5 5M12 3v12"/></svg>
+                        <p>Drag & drop test image or <span class="link">browse</span></p>
+                        <input type="file" id="stress-file" accept="image/*" hidden>
+                    </div>
+                    <div class="test-type-row">
+                        <button class="type-btn active" data-type="blur">🔵 Blur</button>
+                        <button class="type-btn" data-type="noise">🟡 Noise</button>
+                        <button class="type-btn" data-type="resolution">🟣 Resolution</button>
+                        <button class="type-btn" data-type="combined">🔴 Combined</button>
+                    </div>
+                    <div class="slider-group">
+                        <label>Threshold <span id="stress-thresh-val">32%</span></label>
+                        <input type="range" id="stress-threshold" min="10" max="70" value="32">
+                    </div>
+                    <button class="btn btn-primary btn-wide" id="btn-stress" disabled>
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>
+                        Run Stress Test
+                    </button>
+                </div>
+            </section>
+
+            <!-- Stress Processing -->
+            <div class="processing hidden" id="stress-processing">
+                <div class="spinner"></div>
+                <p>Running progressive stress tests...</p>
+            </div>
+
+            <!-- Stress Results -->
+            <section class="card hidden" id="stress-results">
+                <div class="card-header">
+                    <span class="step-badge">3</span>
+                    <div>
+                        <h2>Stress Test Results</h2>
+                        <p class="card-sub" id="stress-type-label">—</p>
+                    </div>
+                </div>
+
+                <!-- Summary -->
+                <div class="stress-summary" id="stress-summary">
+                    <div class="summary-card acc"><div class="summary-val" id="ss-accuracy">—</div><div class="summary-label">Accuracy</div></div>
+                    <div class="summary-card conf"><div class="summary-val" id="ss-confidence">—</div><div class="summary-label">Avg Confidence</div></div>
+                    <div class="summary-card prec"><div class="summary-val" id="ss-precision">—</div><div class="summary-label">Precision (σ)</div></div>
+                    <div class="summary-card brk"><div class="summary-val" id="ss-breakpoint">—</div><div class="summary-label">Breaking Point</div></div>
+                </div>
+
+                <!-- Chart -->
+                <div class="chart-wrap">
+                    <canvas id="stress-chart" height="200"></canvas>
+                </div>
+
+                <!-- Image Grid -->
+                <div class="stress-grid" id="stress-grid"></div>
+            </section>
+        </div>
+    </main>
+
+    <script src="/static/benchmark.js"></script>
+</body>
+</html>
